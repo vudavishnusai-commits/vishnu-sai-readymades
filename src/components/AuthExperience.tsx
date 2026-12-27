@@ -595,7 +595,11 @@ export function AuthExperience({
 
           {/* Brand Header */}
           <div className="mb-6 flex flex-col items-center text-center">
-            <Link href="/" className="mb-3">
+            <Link
+              href="/"
+              aria-label="Vishnu Sai Readymades Home"
+              className="mb-3"
+            >
               <BrandLogo compact idSuffix="auth" />
             </Link>
             <h1 className="font-display text-2xl sm:text-[26px] font-semibold tracking-[0.06em]">
@@ -1139,12 +1143,12 @@ export function AuthExperience({
         }`}
       >
         © {new Date().getFullYear()} {storeName} •{" "}
-        <Link href="/privacy" className="hover:underline">
-          Privacy
+        <Link href="/privacy-policy" className="hover:underline">
+          Privacy Policy
         </Link>{" "}
         •{" "}
-        <Link href="/terms" className="hover:underline">
-          Terms
+        <Link href="/terms-and-conditions" className="hover:underline">
+          Terms &amp; Conditions
         </Link>
       </footer>
     </div>

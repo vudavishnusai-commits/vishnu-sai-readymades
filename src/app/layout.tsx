@@ -27,7 +27,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://vishnusaireadymades.com"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://vishnusai-readymades.vercel.app"
   ),
   title: {
     default: "Vishnu Sai Readymades | Luxury Clothing Store in Ongole",
@@ -88,41 +88,76 @@ export default async function RootLayout({
 }) {
   const settings = await getStoreSettings();
 
-  const siteBase = process.env.NEXT_PUBLIC_SITE_URL || "https://vishnusaireadymades.com";
+  const siteBase = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://vishnusai-readymades.vercel.app"
+  ).replace(/\/+$/, "");
+  const waDigits = (settings.whatsapp_raw || "").replace(/\D/g, "");
   const localBusinessJsonLd = {
     "@context": "https://schema.org",
-    "@type": "ClothingStore",
-    name: settings.store_name,
-    description: settings.about_story,
-    image: `${siteBase}/images/store-interior.jpg`,
-    ...(settings.phone_display && !settings.phone_display.startsWith("[")
-      ? { telephone: settings.phone_display }
-      : {}),
-    ...(settings.email && !settings.email.startsWith("[")
-      ? { email: settings.email }
-      : {}),
-    address: {
-      "@type": "PostalAddress",
-      ...(settings.address_line1 && !settings.address_line1.startsWith("[")
-        ? {
-            streetAddress: [settings.address_line1, settings.address_line2]
-              .filter((v) => v && !v.startsWith("["))
-              .join(", "),
-          }
-        : {}),
-      addressLocality: settings.city,
-      addressRegion: settings.state,
-      postalCode: "523280",
-      addressCountry: "IN",
-    },
-    priceRange: "₹₹ - ₹₹₹",
-    currenciesAccepted: "INR",
-    url: siteBase,
+    "@graph": [
+      {
+        "@type": "ClothingStore",
+        "@id": `${siteBase}/#store`,
+        name: settings.store_name,
+        description: settings.about_story,
+        image: `${siteBase}/images/store-interior.jpg`,
+        ...(settings.phone_display && !settings.phone_display.startsWith("[")
+          ? { telephone: settings.phone_display }
+          : {}),
+        ...(settings.email && !settings.email.startsWith("[")
+          ? { email: settings.email }
+          : {}),
+        ...(settings.maps_directions_url ? { hasMap: settings.maps_directions_url } : {}),
+        ...(waDigits.length >= 10 ? { sameAs: [`https://wa.me/${waDigits}`] } : {}),
+        contactPoint: {
+          "@type": "ContactPoint",
+          contactType: "customer service",
+          ...(settings.phone_display && !settings.phone_display.startsWith("[")
+            ? { telephone: settings.phone_display }
+            : {}),
+          ...(settings.email && !settings.email.startsWith("[")
+            ? { email: settings.email }
+            : {}),
+          areaServed: `${settings.city}, ${settings.state}, India`,
+          availableLanguage: ["English", "Telugu"],
+        },
+        address: {
+          "@type": "PostalAddress",
+          ...(settings.address_line1 && !settings.address_line1.startsWith("[")
+            ? {
+                streetAddress: [settings.address_line1, settings.address_line2]
+                  .filter((v) => v && !v.startsWith("["))
+                  .join(", "),
+              }
+            : {}),
+          addressLocality: settings.city,
+          addressRegion: settings.state,
+          postalCode: "523280",
+          addressCountry: "IN",
+        },
+        priceRange: "₹₹ - ₹₹₹",
+        currenciesAccepted: "INR",
+        url: siteBase,
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${siteBase}/#website`,
+        url: siteBase,
+        name: settings.store_name,
+        publisher: { "@id": `${siteBase}/#store` },
+        potentialAction: {
+          "@type": "SearchAction",
+          target: `${siteBase}/collections?q={search_term_string}`,
+          "query-input": "required name=search_term_string",
+        },
+      },
+    ],
   };
 
   return (
     <html lang="en" className="dark">
       <head>
+        <link rel="alternate" type="text/plain" title="AI & Agentic Browsing Catalog Guide" href="/llms.txt" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

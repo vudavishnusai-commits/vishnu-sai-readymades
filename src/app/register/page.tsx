@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Create Account",
   description: "Register securely for a Vishnu Sai Readymades member account.",
+  alternates: { canonical: "/register" },
   robots: { index: false, follow: false },
 };
 

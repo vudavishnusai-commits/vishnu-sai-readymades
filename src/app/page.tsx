@@ -1,9 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { getCurrentAdmin } from "@/lib/auth";
-import { getAuthenticatedMember } from "@/lib/supabase-auth";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -91,16 +88,6 @@ function SectionHeading({
 }
 
 export default async function HomePage() {
-  // Require sign-in first when opening the root URL; after login, customers return to "/"
-  // and authorized administrators go to "/admin".
-  const [localAdmin, authState] = await Promise.all([
-    getCurrentAdmin(),
-    getAuthenticatedMember(),
-  ]);
-  if (!localAdmin && !authState.member) {
-    redirect(authState.expired ? "/login?status=expired" : "/login");
-  }
-
   const [categories, newArrivalsPool, trendingPool, bestsellersPool, offers, banners, testimonials, settings] =
     await Promise.all([
       listCategories(),
@@ -401,9 +388,10 @@ export default async function HomePage() {
                         ? `/collections?category=${offer.category_slug}`
                         : "/collections?category=special-offers"
                     }
+                    aria-label={`Explore ${offer.title}`}
                     className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#f1d78a] hover:text-white"
                   >
-                    Explore <ArrowRight className="h-3.5 w-3.5" />
+                    Explore Offer <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
               </div>

@@ -4,7 +4,9 @@ import { listCategories, listProducts } from "@/lib/db";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://vishnusaireadymades.com";
+  const baseUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://vishnusai-readymades.vercel.app"
+  ).replace(/\/+$/, "");
   const now = new Date();
 
   // Only indexable public pages (utility noindex routes like /wishlist, /enquiry-bag, /compare excluded)
@@ -13,6 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/collections`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: `${baseUrl}/ai-studio`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     { url: `${baseUrl}/store`, lastModified: now, changeFrequency: "weekly", priority: 0.85 },
+    { url: `${baseUrl}/llms.txt`, lastModified: now, changeFrequency: "daily", priority: 0.6 },
     { url: `${baseUrl}/terms-and-conditions`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
     { url: `${baseUrl}/privacy-policy`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
     { url: `${baseUrl}/return-exchange-policy`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
