@@ -1,0 +1,521 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-luxury-black: #070707;
+  --color-obsidian: #0c0c0f;
+  --color-charcoal: #141418;
+  --color-charcoal-light: #1e1e24;
+  --color-gold: #d4af37;
+  --color-gold-bright: #f1d78a;
+  --color-gold-deep: #9c7a1f;
+  --color-champagne: #e8d39f;
+  --color-ivory: #f8f5ee;
+  --color-muted: #a5a095;
+  --font-display: "Cinzel", "Cormorant Garamond", Georgia, serif;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  --luxury-black: #070707;
+  --obsidian: #0b0b0e;
+  --charcoal: #131317;
+  --charcoal-elevated: #1a1a20;
+  --gold: #d4af37;
+  --gold-bright: #f1d78a;
+  --gold-deep: #a58225;
+  --champagne: #e9d7a5;
+  --ivory: #f8f5ee;
+  --muted: #a8a296;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--luxury-black);
+  color: var(--ivory);
+  overflow-x: clip;
+}
+
+body {
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(212, 175, 55, 0.12), transparent 60%),
+    radial-gradient(ellipse 60% 45% at 85% 35%, rgba(212, 175, 55, 0.05), transparent 65%),
+    linear-gradient(180deg, #070707 0%, #0d0d10 45%, #070707 100%);
+  color: var(--ivory);
+  min-height: 100dvh;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Luxury Display Typography */
+.font-display {
+  font-family: var(--font-display);
+}
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+/* Metallic Gold Gradients */
+.text-gold-gradient {
+  background: linear-gradient(
+    135deg,
+    #fff3cf 0%,
+    #e8cb78 24%,
+    #d4af37 52%,
+    #b18a26 78%,
+    #f1d78a 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bg-gold-metallic {
+  background: linear-gradient(135deg, #f1d78a 0%, #d4af37 50%, #a88424 100%);
+}
+
+.border-gold-subtle {
+  border: 1px solid rgba(212, 175, 55, 0.22);
+}
+
+.border-gold-glow {
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  box-shadow:
+    0 0 0 1px rgba(212, 175, 55, 0.08),
+    0 12px 40px -12px rgba(212, 175, 55, 0.22);
+}
+
+/* Glassmorphism Surfaces */
+.glass-panel {
+  background: linear-gradient(
+    145deg,
+    rgba(24, 24, 29, 0.78) 0%,
+    rgba(12, 12, 15, 0.88) 100%
+  );
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(212, 175, 55, 0.18);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(241, 215, 138, 0.08);
+}
+
+.glass-nav {
+  background: rgba(8, 8, 10, 0.78);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.16);
+}
+
+/* Gold Shimmer Effect */
+.btn-gold-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f3dc94 0%, #d4af37 52%, #b08823 100%);
+  color: #09090b;
+  font-weight: 600;
+  transition: transform 0.25s ease, box-shadow 0.3s ease;
+  box-shadow: 0 10px 30px -10px rgba(212, 175, 55, 0.55);
+}
+.btn-gold-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-110%) skewX(-18deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.52) 50%,
+    transparent 100%
+  );
+  transition: transform 0.7s ease;
+}
+.btn-gold-shimmer:hover::after {
+  transform: translateX(130%) skewX(-18deg);
+}
+.btn-gold-shimmer:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 36px -10px rgba(212, 175, 55, 0.7);
+}
+.btn-gold-shimmer:active {
+  transform: translateY(0);
+}
+
+.btn-outline-gold {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  background: rgba(18, 18, 22, 0.55);
+  color: #f3dc94;
+  backdrop-filter: blur(12px);
+  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+.btn-outline-gold:hover {
+  background: rgba(212, 175, 55, 0.14);
+  border-color: rgba(241, 215, 138, 0.85);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px -12px rgba(212, 175, 55, 0.45);
+}
+
+/* Shimmer line divider */
+.gold-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(212, 175, 55, 0.45) 50%,
+    transparent 100%
+  );
+}
+
+/* Skeleton Loader */
+.skeleton-gold {
+  background: linear-gradient(
+    90deg,
+    rgba(24, 24, 29, 0.9) 25%,
+    rgba(212, 175, 55, 0.08) 50%,
+    rgba(24, 24, 29, 0.9) 75%
+  );
+  background-size: 200% 100%;
+  animation: vsr-shimmer 1.6s infinite linear;
+}
+
+@keyframes vsr-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes vsr-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes vsr-pulse-gold {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.38); }
+  50% { box-shadow: 0 0 0 12px rgba(212, 175, 55, 0); }
+}
+
+.animate-float-slow {
+  animation: vsr-float 5.5s ease-in-out infinite;
+}
+
+.animate-pulse-gold {
+  animation: vsr-pulse-gold 2.6s ease-in-out infinite;
+}
+
+/* Hide scrollbars cleanly where appropriate */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle gold scrollbar on desktop */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0a0c;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #9c7a1f, #d4af37);
+  border-radius: 9999px;
+}
+
+/* Selection styling */
+::selection {
+  background: rgba(212, 175, 55, 0.35);
+  color: #fffaf0;
+}
+
+/* Accessible gold keyboard focus indicator */
+:focus-visible {
+  outline: 2px solid #f1d78a;
+  outline-offset: 2px;
+}
+
+/* Reduce heavy motion automatically */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-float-slow,
+  .animate-pulse-gold,
+  .skeleton-gold {
+    animation: none !important;
+  }
+}
+
+/* Safe area padding for mobile bottom nav */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* 3D Perspective & Layered Depth Helpers */
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.depth-layer-sm {
+  transform: translateZ(14px);
+}
+
+.depth-layer-md {
+  transform: translateZ(26px);
+}
+
+/* Metallic Golden Sweep on Card Interaction */
+.metallic-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.metallic-sweep::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  pointer-events: none;
+  z-index: 20;
+  transform: translateX(-115%) rotate(22deg);
+  background: linear-gradient(
+    90deg,
+    transparent 35%,
+    rgba(241, 215, 138, 0.12) 48%,
+    rgba(255, 245, 214, 0.24) 52%,
+    rgba(241, 215, 138, 0.1) 56%,
+    transparent 70%
+  );
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .metallic-sweep::before {
+  transform: translateX(115%) rotate(22deg);
+}
+
+/* Soft floating golden ambient orb */
+@keyframes vsr-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(12px, -16px, 0) scale(1.04); }
+}
+
+.animate-drift-gold {
+  animation: vsr-drift 10s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Wishlist heart pop burst */
+@keyframes vsr-heart-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.38); }
+  65% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+
+.animate-heart-pop {
+  animation: vsr-heart-pop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Gentle idle shimmer ring for featured category cards */
+@keyframes vsr-border-glow {
+  0%, 100% { border-color: rgba(212, 175, 55, 0.24); }
+  50% { border-color: rgba(241, 215, 138, 0.56); }
+}
+
+.animate-border-glow {
+  animation: vsr-border-glow 4.5s ease-in-out infinite;
+}
+
+/* Touch feedback without sticky hover issues */
+.touch-press {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.touch-press:active {
+  transform: scale(0.975);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-drift-gold,
+  .animate-heart-pop,
+  .animate-border-glow,
+  .animate-ken-burns,
+  .vsr-marquee-track,
+  .text-gold-animated,
+  .btn-gold-auto-sheen::after {
+    animation: none !important;
+  }
+  .metallic-sweep::before {
+    display: none;
+  }
+}
+
+/* Smooth GPU-composited infinite luxury marquee */
+@keyframes vsr-marquee {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+.vsr-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: vsr-marquee 30s linear infinite;
+  will-change: transform;
+}
+
+.vsr-marquee-wrap:hover .vsr-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Animated moving champagne gold glint across hero heading */
+@keyframes vsr-gold-flow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.text-gold-animated {
+  background: linear-gradient(
+    115deg,
+    #fff4d4 0%,
+    #e8cb78 18%,
+    #b78f24 38%,
+    #fff2c6 52%,
+    #d4af37 70%,
+    #a88220 88%,
+    #fff4d4 100%
+  );
+  background-size: 240% 240%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: vsr-gold-flow 7.5s ease-in-out infinite;
+}
+
+/* Subtle Ken Burns breathing zoom on editorial campaign banners */
+@keyframes vsr-ken-burns {
+  0%, 100% { transform: scale(1) translate3d(0, 0, 0); }
+  50% { transform: scale(1.06) translate3d(-1%, -0.8%, 0); }
+}
+
+.animate-ken-burns {
+  animation: vsr-ken-burns 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Gentle periodic light sheen across key hero / WhatsApp CTA buttons */
+@keyframes vsr-auto-sheen {
+  0%, 72% { transform: translateX(-130%) skewX(-18deg); }
+  100% { transform: translateX(150%) skewX(-18deg); }
+}
+
+.btn-gold-auto-sheen::after {
+  animation: vsr-auto-sheen 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Skip offscreen layout/paint for buttery 60 FPS scrolling on mobile */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 520px;
+}
+
+.vsr-section-enter {
+  contain: layout style;
+}
+
+/* Disable hover-only shimmer sweeps and heavy blur/repaints on touch devices */
+@media (pointer: coarse) {
+  .metallic-sweep::before {
+    display: none;
+  }
+  .glass-panel {
+    background: linear-gradient(
+      145deg,
+      rgba(22, 22, 27, 0.92) 0%,
+      rgba(11, 11, 14, 0.95) 100%
+    );
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .text-gold-animated {
+    animation: none;
+  }
+  .vsr-marquee-track {
+    animation-duration: 38s;
+  }
+}
+
+/* Lightweight GPU UI overlay transitions (replaces Framer Motion in shell) */
+@keyframes vsr-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes vsr-pop-in {
+  from { opacity: 0; transform: scale(0.95) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes vsr-rise-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes vsr-line-in {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes vsr-drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes vsr-toast-in {
+  from { opacity: 0; transform: translateX(24px) scale(0.96); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+.animate-vsr-fade { animation: vsr-fade-in 0.2s ease-out both; }
+.animate-vsr-pop { animation: vsr-pop-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-vsr-rise { animation: vsr-rise-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-vsr-line { animation: vsr-line-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-vsr-drawer { animation: vsr-drawer-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-vsr-toast { animation: vsr-toast-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Pause non-essential keyframe loops when reduced-motion is preferred */
+@media (prefers-reduced-motion: reduce) {
+  .animate-vsr-fade,
+  .animate-vsr-pop,
+  .animate-vsr-rise,
+  .animate-vsr-line,
+  .animate-vsr-drawer,
+  .animate-vsr-toast,
+  .auth-bg-animated {
+    animation: none !important;
+  }
+}
+
+/* Luxury Black + Navy Blue + Subtle Gold animated gradient backdrop for /login & /register */
+@keyframes vsr-auth-gradient {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.auth-bg-dark {
+  background:
+    radial-gradient(ellipse 65% 55% at 15% 15%, rgba(28, 60, 122, 0.34), transparent 62%),
+    radial-gradient(ellipse 55% 45% at 85% 80%, rgba(212, 175, 55, 0.14), transparent 65%),
+    linear-gradient(125deg, #05070d 0%, #091326 38%, #070b14 68%, #0d1b36 100%);
+  background-size: 200% 200%;
+  animation: vsr-auth-gradient 18s ease-in-out infinite;
+}
+
+.auth-bg-light {
+  background:
+    radial-gradient(ellipse 65% 55% at 15% 15%, rgba(30, 64, 130, 0.1), transparent 62%),
+    radial-gradient(ellipse 55% 45% at 85% 80%, rgba(196, 154, 48, 0.14), transparent 65%),
+    linear-gradient(125deg, #f4f6fb 0%, #e8edf7 42%, #f8f6f0 74%, #eaeff9 100%);
+  background-size: 200% 200%;
+  animation: vsr-auth-gradient 20s ease-in-out infinite;
+}

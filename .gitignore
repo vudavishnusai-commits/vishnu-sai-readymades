@@ -1,0 +1,25 @@
+# Dependencies & Build
+node_modules/
+.next/
+out/
+tsconfig.tsbuildinfo
+
+# Secrets & Environment Variables
+.env
+.env.*
+!.env.example
+
+# Local SQLite Database, Session Secret & Uploads
+data/*.db
+data/*.db-*
+data/.session_secret
+public/uploads/*
+!public/uploads/.gitkeep
+
+# OS & Logs
+.DS_Store
+*.log
+npm-debug.log*
+
+# Local safety backups
+backups/
