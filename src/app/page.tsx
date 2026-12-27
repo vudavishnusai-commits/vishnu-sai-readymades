@@ -1,6 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { getCurrentAdmin } from "@/lib/auth";
+import { getAuthenticatedMember } from "@/lib/supabase-auth";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -88,6 +91,16 @@ function SectionHeading({
 }
 
 export default async function HomePage() {
+  // Require sign-in first when opening the root URL; after login, customers return to "/"
+  // and authorized administrators go to "/admin".
+  const [localAdmin, authState] = await Promise.all([
+    getCurrentAdmin(),
+    getAuthenticatedMember(),
+  ]);
+  if (!localAdmin && !authState.member) {
+    redirect(authState.expired ? "/login?status=expired" : "/login");
+  }
+
   const [categories, newArrivals, trending, bestsellers, offers, banners, testimonials, settings] =
     await Promise.all([
       listCategories(),
