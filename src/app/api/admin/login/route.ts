@@ -8,6 +8,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { getLocalAuthDb } from "@/lib/local-auth-db";
+import { verifySameOrigin } from "@/lib/authorization";
 import { getClientIp, rateLimit } from "@/lib/security";
 
 const loginSchema = z.object({
@@ -24,6 +25,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: "Cross-origin request forbidden." }, { status: 403 });
+  }
   const ip = getClientIp(req);
   const ipLimit = rateLimit(`admin-login-ip:${ip}`, 10, 15 * 60_000);
   if (!ipLimit.allowed) {

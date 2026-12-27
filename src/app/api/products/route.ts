@@ -26,11 +26,18 @@ export async function GET(req: NextRequest) {
     });
 
     const includeFacets = sp.get("facets") === "true";
-    return NextResponse.json({
-      products,
-      total: products.length,
-      ...(includeFacets ? { facets: await getFilterFacets() } : {}),
-    });
+    return NextResponse.json(
+      {
+        products,
+        total: products.length,
+        ...(includeFacets ? { facets: await getFilterFacets() } : {}),
+      },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120",
+        },
+      }
+    );
   } catch (err) {
     console.error("GET /api/products error:", err);
     return NextResponse.json({ error: "Failed to load products" }, { status: 500 });

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/authorization";
-import { listBanners } from "@/lib/db";
+import { invalidatePublicCatalogCache, listBanners } from "@/lib/db";
 import { isSafeImageSrc, isSafeUrlOrEmpty } from "@/lib/security";
 import {
   supabaseDelete,
@@ -54,6 +54,7 @@ export async function POST(req: NextRequest) {
     is_active: d.is_active,
     display_order: d.display_order,
   });
+  invalidatePublicCatalogCache();
   return NextResponse.json(
     { ok: true, id: Number(inserted.id), banners: await listBanners(false) },
     { status: 201 }
@@ -81,6 +82,7 @@ export async function PATCH(req: NextRequest) {
     is_active: d.is_active ?? Boolean(row.is_active),
     display_order: d.display_order ?? Number(row.display_order || 1),
   });
+  invalidatePublicCatalogCache();
   return NextResponse.json({ ok: true, banners: await listBanners(false) });
 }
 
@@ -95,5 +97,6 @@ export async function DELETE(req: NextRequest) {
   if (deleted.length === 0) {
     return NextResponse.json({ error: "Banner not found" }, { status: 404 });
   }
+  invalidatePublicCatalogCache();
   return NextResponse.json({ ok: true, banners: await listBanners(false) });
 }

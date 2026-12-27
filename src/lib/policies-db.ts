@@ -4,6 +4,7 @@
  * Gracefully falls back to unpublished draft templates if migration 006 has not
  * been run yet, while never leaking unpublished DB admin drafts to public visitors.
  */
+import { cache } from "react";
 import {
   DEFAULT_POLICY_SETTINGS,
   POLICY_SLUGS,
@@ -19,6 +20,22 @@ import {
   supabaseInsertOne,
   supabaseRest,
 } from "./supabase-admin";
+
+const POLICY_CACHE_TTL_MS = 30_000;
+const policyCache = new Map<string, { value: unknown; expiresAt: number }>();
+
+export function invalidatePolicyCache(): void {
+  policyCache.clear();
+}
+
+async function cachedPolicyFetch<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
+  const now = Date.now();
+  const hit = policyCache.get(key) as { value: T; expiresAt: number } | undefined;
+  if (hit && hit.expiresAt > now) return hit.value;
+  const value = await fetcher();
+  policyCache.set(key, { value, expiresAt: now + POLICY_CACHE_TTL_MS });
+  return value;
+}
 
 function isMissingTableError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
@@ -79,44 +96,46 @@ function mapPolicySettingsRow(row: Record<string, unknown>): PolicySettings {
   };
 }
 
-export async function getPolicySettings(): Promise<{
+export const getPolicySettings = cache(async (): Promise<{
   settings: PolicySettings;
   tableReady: boolean;
-}> {
+}> => {
   if (!isSupabaseConfigured()) {
     return { settings: { ...DEFAULT_POLICY_SETTINGS }, tableReady: false };
   }
   try {
-    const rows = await supabaseRest<Array<Record<string, unknown>>>(
-      "policy_settings?id=eq.1&select=*&limit=1"
-    );
-    if (rows && rows[0]) {
-      return { settings: mapPolicySettingsRow(rows[0]), tableReady: true };
-    }
-    return { settings: { ...DEFAULT_POLICY_SETTINGS }, tableReady: true };
+    return await cachedPolicyFetch("policy_settings", async () => {
+      const rows = await supabaseRest<Array<Record<string, unknown>>>(
+        "policy_settings?id=eq.1&select=*&limit=1"
+      );
+      if (rows && rows[0]) {
+        return { settings: mapPolicySettingsRow(rows[0]), tableReady: true };
+      }
+      return { settings: { ...DEFAULT_POLICY_SETTINGS }, tableReady: true };
+    });
   } catch (err) {
     if (!isMissingTableError(err)) {
       console.error("getPolicySettings error:", err);
     }
     return { settings: { ...DEFAULT_POLICY_SETTINGS }, tableReady: false };
   }
-}
+});
 
 /**
  * Public read: strictly queries `status = 'published'` from Supabase.
  * Unpublished admin DB edits stay strictly private inside the admin panel.
  * If a policy is not yet published, returns the safe default draft preview.
  */
-export async function getPublicPolicyBySlug(slug: PolicySlug): Promise<PolicyRecord> {
+export const getPublicPolicyBySlug = cache(async (slug: PolicySlug): Promise<PolicyRecord> => {
   if (isSupabaseConfigured()) {
     try {
-      const rows = await supabaseRest<Array<Record<string, unknown>>>(
-        `website_policies?slug=eq.${encodeURIComponent(slug)}&status=eq.published&select=*&limit=1`
-      );
-      if (rows && rows[0]) {
-        const mapped = mapPolicyRow(rows[0]);
-        if (mapped) return mapped;
-      }
+      const cached = await cachedPolicyFetch<PolicyRecord | null>(`pub_policy:${slug}`, async () => {
+        const rows = await supabaseRest<Array<Record<string, unknown>>>(
+          `website_policies?slug=eq.${encodeURIComponent(slug)}&status=eq.published&select=*&limit=1`
+        );
+        return rows && rows[0] ? mapPolicyRow(rows[0]) : null;
+      });
+      if (cached) return cached;
     } catch (err) {
       if (!isMissingTableError(err)) {
         console.error("getPublicPolicyBySlug error:", err);
@@ -124,7 +143,7 @@ export async function getPublicPolicyBySlug(slug: PolicySlug): Promise<PolicyRec
     }
   }
   return buildDefaultPolicyRecord(slug);
-}
+});
 
 /**
  * Public list: returns published DB rows only (never unpublished admin drafts).
@@ -216,6 +235,7 @@ export async function upsertPolicy(input: {
   if (!mapped) {
     throw new Error("Policy save did not return a valid record.");
   }
+  invalidatePolicyCache();
   return mapped;
 }
 
@@ -245,6 +265,7 @@ export async function savePolicySettings(input: PolicySettings): Promise<PolicyS
       body: JSON.stringify(payload),
     }
   );
+  invalidatePolicyCache();
   return rows && rows[0] ? mapPolicySettingsRow(rows[0]) : mapPolicySettingsRow(payload);
 }
 

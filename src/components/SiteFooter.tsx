@@ -187,7 +187,7 @@ export function SiteFooter() {
 
         <div className="gold-divider my-6" />
 
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#8f897d]">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#8f897d] lg:pr-20">
           <p>
             © {new Date().getFullYear()} {settings.store_name}, {settings.city}. All rights reserved.
           </p>

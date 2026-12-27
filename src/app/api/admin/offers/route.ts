@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/authorization";
-import { listOffers } from "@/lib/db";
+import { invalidatePublicCatalogCache, listOffers } from "@/lib/db";
 import { isSafeImageSrc } from "@/lib/security";
 import {
   supabaseDelete,
@@ -49,6 +49,7 @@ export async function POST(req: NextRequest) {
     image_url: d.image_url,
     category_slug: d.category_slug ?? null,
   });
+  invalidatePublicCatalogCache();
   return NextResponse.json(
     { ok: true, id: Number(inserted.id), offers: await listOffers(false) },
     { status: 201 }
@@ -77,6 +78,7 @@ export async function PATCH(req: NextRequest) {
     category_slug:
       d.category_slug !== undefined ? d.category_slug : (row.category_slug as string | null),
   });
+  invalidatePublicCatalogCache();
   return NextResponse.json({ ok: true, offers: await listOffers(false) });
 }
 
@@ -91,5 +93,6 @@ export async function DELETE(req: NextRequest) {
   if (deleted.length === 0) {
     return NextResponse.json({ error: "Offer not found" }, { status: 404 });
   }
+  invalidatePublicCatalogCache();
   return NextResponse.json({ ok: true, offers: await listOffers(false) });
 }

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   BarChart3,
@@ -48,11 +49,45 @@ import { compressImageForUpload } from "@/lib/image-compress";
 import { useStore } from "./StoreProvider";
 import { formatINR, getDiscountPercent, getStockMeta } from "@/lib/utils";
 import { ConfirmDialog } from "./admin/ConfirmDialog";
-import { ProductPreviewModal } from "./admin/ProductPreviewModal";
-import { AgentControlCenter } from "./admin/AgentControlCenter";
-import { StoreSettingsTab } from "./admin/StoreSettingsTab";
-import { PolicyManagementTab } from "./admin/PolicyManagementTab";
 import { exportProductsToCsv } from "./admin/csv";
+
+const ProductPreviewModal = dynamic(
+  () => import("./admin/ProductPreviewModal").then((m) => m.ProductPreviewModal),
+  { ssr: false }
+);
+const AgentControlCenter = dynamic(
+  () => import("./admin/AgentControlCenter").then((m) => m.AgentControlCenter),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="glass-panel rounded-3xl p-8 text-center text-xs text-[#d4af37]">
+        Loading Agent Center...
+      </div>
+    ),
+  }
+);
+const StoreSettingsTab = dynamic(
+  () => import("./admin/StoreSettingsTab").then((m) => m.StoreSettingsTab),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="glass-panel rounded-3xl p-8 text-center text-xs text-[#d4af37]">
+        Loading Store Settings...
+      </div>
+    ),
+  }
+);
+const PolicyManagementTab = dynamic(
+  () => import("./admin/PolicyManagementTab").then((m) => m.PolicyManagementTab),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="glass-panel rounded-3xl p-8 text-center text-xs text-[#d4af37]">
+        Loading Policy Management...
+      </div>
+    ),
+  }
+);
 
 type TabKey =
   | "overview"
@@ -1693,20 +1728,58 @@ export function AdminDashboardClient({
             <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
               {offers.map((o) => (
                 <div key={o.id} className="glass-panel rounded-2xl p-4 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="rounded-full bg-gold-metallic px-2.5 py-0.5 text-[10px] font-bold text-[#09090b]">
-                      {o.discount_label}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await fetch(`/api/admin/offers?id=${o.id}`, { method: "DELETE" });
-                        loadAll();
-                      }}
-                      className="text-rose-300 hover:text-rose-200 cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="rounded-full bg-gold-metallic px-2.5 py-0.5 text-[10px] font-bold text-[#09090b] truncate">
+                        {o.discount_label}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${
+                          o.is_active
+                            ? "border border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
+                            : "border border-white/15 bg-white/5 text-[#a8a194]"
+                        }`}
+                      >
+                        {o.is_active ? "Live" : "Hidden"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await fetch("/api/admin/offers", {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ id: o.id, is_active: !o.is_active }),
+                          });
+                          if (res.ok) {
+                            pushToast(o.is_active ? "Offer hidden from storefront" : "Offer published live", "gold");
+                            loadAll();
+                          } else {
+                            pushToast("Failed to update offer status", "rose");
+                          }
+                        }}
+                        className="rounded-full border border-[#d4af37]/30 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#f1d78a] hover:bg-[#d4af37]/10 cursor-pointer"
+                      >
+                        {o.is_active ? "Hide" : "Publish"}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${o.title}`}
+                        onClick={async () => {
+                          const res = await fetch(`/api/admin/offers?id=${o.id}`, { method: "DELETE" });
+                          if (res.ok) {
+                            pushToast("Offer deleted", "gold");
+                            loadAll();
+                          } else {
+                            pushToast("Failed to delete offer", "rose");
+                          }
+                        }}
+                        className="text-rose-300 hover:text-rose-200 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                   <h3 className="font-display text-base text-[#faf7f0]">{o.title}</h3>
                   <p className="text-xs text-[#a8a194]">{o.description}</p>
@@ -1770,22 +1843,60 @@ export function AdminDashboardClient({
             <div className="lg:col-span-8 space-y-3">
               {testimonials.map((t) => (
                 <div key={t.id} className="glass-panel rounded-2xl p-5 flex items-start justify-between gap-4">
-                  <div>
+                  <div className="min-w-0">
+                    <div className="mb-2 flex items-center gap-2">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${
+                          t.is_active
+                            ? "border border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
+                            : "border border-white/15 bg-white/5 text-[#a8a194]"
+                        }`}
+                      >
+                        {t.is_active ? "Published" : "Hidden"}
+                      </span>
+                    </div>
                     <p className="font-editorial text-lg italic text-[#f1e9d8]">&ldquo;{t.quote}&rdquo;</p>
                     <p className="mt-2 text-xs text-[#d4af37]">
                       {t.author} • {t.location}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await fetch(`/api/admin/testimonials?id=${t.id}`, { method: "DELETE" });
-                      loadAll();
-                    }}
-                    className="text-rose-300 hover:text-rose-200 cursor-pointer"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await fetch("/api/admin/testimonials", {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ id: t.id, is_active: !t.is_active }),
+                        });
+                        if (res.ok) {
+                          pushToast(t.is_active ? "Review hidden from storefront" : "Review published live", "gold");
+                          loadAll();
+                        } else {
+                          pushToast("Failed to update review status", "rose");
+                        }
+                      }}
+                      className="rounded-full border border-[#d4af37]/30 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#f1d78a] hover:bg-[#d4af37]/10 cursor-pointer"
+                    >
+                      {t.is_active ? "Hide" : "Publish"}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete review by ${t.author}`}
+                      onClick={async () => {
+                        const res = await fetch(`/api/admin/testimonials?id=${t.id}`, { method: "DELETE" });
+                        if (res.ok) {
+                          pushToast("Review deleted", "gold");
+                          loadAll();
+                        } else {
+                          pushToast("Failed to delete review", "rose");
+                        }
+                      }}
+                      className="text-rose-300 hover:text-rose-200 cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

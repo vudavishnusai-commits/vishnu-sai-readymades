@@ -4,6 +4,7 @@
  * with live server-side Supabase REST calls (`cache: "no-store"` so every admin
  * edit appears immediately on the website with zero redeployment).
  */
+import { cache } from "react";
 import type {
   AdminStats,
   Banner,
@@ -17,6 +18,55 @@ import type {
 } from "./types";
 import { SEED_STORE_SETTINGS } from "./seed-data";
 import { supabaseCount, supabaseInsertOne, supabaseRest } from "./supabase-admin";
+
+/**
+ * Lightweight TTL + in-flight coalescing cache strictly for PUBLIC, non-personalized
+ * catalog/storefront data (never auth, enquiries, admin logs, or user data).
+ * Invalidated immediately on every admin mutation via invalidatePublicCatalogCache().
+ */
+const PUBLIC_CACHE_TTL_MS = 30_000;
+type CacheEntry<T> = { value: T; expiresAt: number };
+const publicCache = new Map<string, CacheEntry<unknown>>();
+const publicInflight = new Map<string, Promise<unknown>>();
+
+export function invalidatePublicCatalogCache(): void {
+  publicCache.clear();
+}
+
+async function cachedPublicFetch<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
+  const now = Date.now();
+  const hit = publicCache.get(key) as CacheEntry<T> | undefined;
+  if (hit && hit.expiresAt > now) {
+    return hit.value;
+  }
+  const pending = publicInflight.get(key) as Promise<T> | undefined;
+  if (pending) return pending;
+
+  const promise = fetcher()
+    .then((value) => {
+      publicCache.set(key, { value, expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS });
+      return value;
+    })
+    .finally(() => {
+      publicInflight.delete(key);
+    });
+  publicInflight.set(key, promise);
+  return promise;
+}
+
+const getRawCategories = cache(() =>
+  cachedPublicFetch("categories", () =>
+    supabaseRest<Array<Record<string, unknown>>>(
+      "categories?select=*&order=display_order.asc,id.asc"
+    )
+  )
+);
+
+const getRawProducts = cache(() =>
+  cachedPublicFetch("products", () =>
+    supabaseRest<Array<Record<string, unknown>>>("products?select=*")
+  )
+);
 
 function parseJsonArray<T>(val: unknown, fallback: T[]): T[] {
   if (Array.isArray(val)) return val as T[];
@@ -75,12 +125,8 @@ export function mapProductRow(row: Record<string, unknown>, categoryName?: strin
 
 export async function listCategories(): Promise<Category[]> {
   const [catRows, prodRows] = await Promise.all([
-    supabaseRest<Array<Record<string, unknown>>>(
-      "categories?select=*&order=display_order.asc,id.asc"
-    ),
-    supabaseRest<Array<Record<string, unknown>>>(
-      "products?select=category_slug,is_new_arrival,is_trending,is_featured_offer,price,original_price"
-    ),
+    getRawCategories(),
+    getRawProducts(),
   ]);
 
   return catRows.map((r) => {
@@ -89,8 +135,7 @@ export async function listCategories(): Promise<Category[]> {
       if (slug === "new-arrivals") return Boolean(p.is_new_arrival);
       if (slug === "trending-collections") return Boolean(p.is_trending);
       if (slug === "special-offers") {
-        const orig = p.original_price != null ? Number(p.original_price) : null;
-        return Boolean(p.is_featured_offer) || (orig !== null && orig > Number(p.price));
+        return Boolean(p.is_featured_offer) || String(p.category_slug) === "special-offers";
       }
       return String(p.category_slug) === slug;
     }).length;
@@ -128,11 +173,11 @@ export interface ProductQueryFilters {
 
 export async function listProducts(filters: ProductQueryFilters = {}): Promise<Product[]> {
   const [prodRows, catRows] = await Promise.all([
-    supabaseRest<Array<Record<string, unknown>>>("products?select=*"),
-    supabaseRest<Array<{ slug: string; name: string }>>("categories?select=slug,name"),
+    getRawProducts(),
+    getRawCategories(),
   ]);
 
-  const catMap = new Map(catRows.map((c) => [c.slug, c.name]));
+  const catMap = new Map(catRows.map((c) => [String(c.slug), String(c.name)]));
   let items = prodRows.map((r) => mapProductRow(r, catMap.get(String(r.category_slug))));
 
   if (filters.category && filters.category !== "all") {
@@ -142,9 +187,7 @@ export async function listProducts(filters: ProductQueryFilters = {}): Promise<P
       items = items.filter((p) => p.is_trending);
     } else if (filters.category === "special-offers") {
       items = items.filter(
-        (p) =>
-          p.is_featured_offer ||
-          (p.original_price !== null && p.original_price > p.price)
+        (p) => p.is_featured_offer || p.category_slug === "special-offers"
       );
     } else {
       items = items.filter((p) => p.category_slug === filters.category);
@@ -262,25 +305,19 @@ export async function listProducts(filters: ProductQueryFilters = {}): Promise<P
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  const rows = await supabaseRest<Array<Record<string, unknown>>>(
-    `products?slug=eq.${encodeURIComponent(slug)}&select=*&limit=1`
-  );
-  if (!rows[0]) return null;
-  const catRows = await supabaseRest<Array<{ name: string }>>(
-    `categories?slug=eq.${encodeURIComponent(String(rows[0].category_slug))}&select=name&limit=1`
-  );
-  return mapProductRow(rows[0], catRows[0]?.name);
+  const [prodRows, catRows] = await Promise.all([getRawProducts(), getRawCategories()]);
+  const row = prodRows.find((r) => String(r.slug) === slug);
+  if (!row) return null;
+  const cat = catRows.find((c) => String(c.slug) === String(row.category_slug));
+  return mapProductRow(row, cat ? String(cat.name) : undefined);
 }
 
 export async function getProductById(id: number): Promise<Product | null> {
-  const rows = await supabaseRest<Array<Record<string, unknown>>>(
-    `products?id=eq.${encodeURIComponent(String(id))}&select=*&limit=1`
-  );
-  if (!rows[0]) return null;
-  const catRows = await supabaseRest<Array<{ name: string }>>(
-    `categories?slug=eq.${encodeURIComponent(String(rows[0].category_slug))}&select=name&limit=1`
-  );
-  return mapProductRow(rows[0], catRows[0]?.name);
+  const [prodRows, catRows] = await Promise.all([getRawProducts(), getRawCategories()]);
+  const row = prodRows.find((r) => Number(r.id) === id);
+  if (!row) return null;
+  const cat = catRows.find((c) => String(c.slug) === String(row.category_slug));
+  return mapProductRow(row, cat ? String(cat.name) : undefined);
 }
 
 export async function getFilterFacets(): Promise<{
@@ -314,50 +351,53 @@ export async function getFilterFacets(): Promise<{
   };
 }
 
-export async function getStoreSettings(): Promise<StoreSettings> {
+export const getStoreSettings = cache(async (): Promise<StoreSettings> => {
   try {
-    const rows = await supabaseRest<Array<Record<string, unknown>>>(
-      "store_settings?id=eq.1&select=*&limit=1"
-    );
-    const row = rows[0];
-    if (!row) {
-      return { ...SEED_STORE_SETTINGS, updated_at: new Date().toISOString() };
-    }
-    return {
-      store_name: String(row.store_name),
-      tagline: String(row.tagline),
-      city: String(row.city),
-      state: String(row.state),
-      country: String(row.country),
-      address_line1: String(row.address_line1),
-      address_line2: String(row.address_line2),
-      landmark: String(row.landmark),
-      phone_display: String(row.phone_display),
-      phone_raw: String(row.phone_raw),
-      whatsapp_raw: String(row.whatsapp_raw),
-      email: String(row.email),
-      opening_hours: String(row.opening_hours),
-      maps_embed_url: String(row.maps_embed_url),
-      maps_directions_url: String(row.maps_directions_url),
-      instagram_url: String(row.instagram_url),
-      hero_heading: String(row.hero_heading),
-      hero_tagline: String(row.hero_tagline),
-      intro_enabled: Boolean(row.intro_enabled),
-      about_story: String(row.about_story),
-      updated_at: String(row.updated_at),
-    };
+    return await cachedPublicFetch("store_settings", async () => {
+      const rows = await supabaseRest<Array<Record<string, unknown>>>(
+        "store_settings?id=eq.1&select=*&limit=1"
+      );
+      const row = rows[0];
+      if (!row) {
+        return { ...SEED_STORE_SETTINGS, updated_at: new Date().toISOString() };
+      }
+      return {
+        store_name: String(row.store_name),
+        tagline: String(row.tagline),
+        city: String(row.city),
+        state: String(row.state),
+        country: String(row.country),
+        address_line1: String(row.address_line1),
+        address_line2: String(row.address_line2),
+        landmark: String(row.landmark),
+        phone_display: String(row.phone_display),
+        phone_raw: String(row.phone_raw),
+        whatsapp_raw: String(row.whatsapp_raw),
+        email: String(row.email),
+        opening_hours: String(row.opening_hours),
+        maps_embed_url: String(row.maps_embed_url),
+        maps_directions_url: String(row.maps_directions_url),
+        instagram_url: String(row.instagram_url),
+        hero_heading: String(row.hero_heading),
+        hero_tagline: String(row.hero_tagline),
+        intro_enabled: Boolean(row.intro_enabled),
+        about_story: String(row.about_story),
+        updated_at: String(row.updated_at),
+      };
+    });
   } catch (err) {
     console.error("getStoreSettings Supabase error:", err);
     return { ...SEED_STORE_SETTINGS, updated_at: new Date().toISOString() };
   }
-}
+});
 
 export async function listBanners(activeOnly = false): Promise<Banner[]> {
-  const filter = activeOnly ? "&is_active=eq.true" : "";
-  const rows = await supabaseRest<Array<Record<string, unknown>>>(
-    `banners?select=*${filter}&order=display_order.asc,id.asc`
+  const rows = await cachedPublicFetch("banners", () =>
+    supabaseRest<Array<Record<string, unknown>>>(
+      "banners?select=*&order=display_order.asc,id.asc"
+    )
   );
-  return rows.map((r) => ({
+  const mapped = rows.map((r) => ({
     id: Number(r.id),
     title: String(r.title),
     subtitle: String(r.subtitle || ""),
@@ -368,14 +408,14 @@ export async function listBanners(activeOnly = false): Promise<Banner[]> {
     is_active: Boolean(r.is_active),
     display_order: Number(r.display_order || 0),
   }));
+  return activeOnly ? mapped.filter((b) => b.is_active) : mapped;
 }
 
 export async function listOffers(activeOnly = false): Promise<Offer[]> {
-  const filter = activeOnly ? "&is_active=eq.true" : "";
-  const rows = await supabaseRest<Array<Record<string, unknown>>>(
-    `offers?select=*${filter}&order=id.desc`
+  const rows = await cachedPublicFetch("offers", () =>
+    supabaseRest<Array<Record<string, unknown>>>("offers?select=*&order=id.desc")
   );
-  return rows.map((r) => ({
+  const mapped = rows.map((r) => ({
     id: Number(r.id),
     title: String(r.title),
     code: String(r.code || ""),
@@ -386,14 +426,14 @@ export async function listOffers(activeOnly = false): Promise<Offer[]> {
     image_url: String(r.image_url || "/images/special-offers.jpg"),
     category_slug: r.category_slug ? String(r.category_slug) : null,
   }));
+  return activeOnly ? mapped.filter((o) => o.is_active) : mapped;
 }
 
 export async function listTestimonials(activeOnly = false): Promise<Testimonial[]> {
-  const filter = activeOnly ? "&is_active=eq.true" : "";
-  const rows = await supabaseRest<Array<Record<string, unknown>>>(
-    `testimonials?select=*${filter}&order=id.desc`
+  const rows = await cachedPublicFetch("testimonials", () =>
+    supabaseRest<Array<Record<string, unknown>>>("testimonials?select=*&order=id.desc")
   );
-  return rows.map((r) => ({
+  const mapped = rows.map((r) => ({
     id: Number(r.id),
     author: String(r.author),
     location: String(r.location || "Ongole"),
@@ -402,6 +442,7 @@ export async function listTestimonials(activeOnly = false): Promise<Testimonial[
     is_active: Boolean(r.is_active),
     created_at: String(r.created_at || ""),
   }));
+  return activeOnly ? mapped.filter((t) => t.is_active) : mapped;
 }
 
 export async function getAdminStats(): Promise<AdminStats> {
@@ -524,6 +565,8 @@ export async function logAdminActivity(
   action: string,
   details: string
 ): Promise<void> {
+  // Immediately invalidate public catalog cache whenever an admin mutates storefront data
+  invalidatePublicCatalogCache();
   try {
     await supabaseInsertOne("admin_activity_logs", {
       actor_name: actorName.slice(0, 100),

@@ -142,6 +142,7 @@ export default async function HomePage() {
             alt="Vishnu Sai Readymades Luxury Fashion Showcase"
             fill
             priority
+            fetchPriority="high"
             sizes="100vw"
             quality={68}
             className="object-cover object-center opacity-58 scale-105"

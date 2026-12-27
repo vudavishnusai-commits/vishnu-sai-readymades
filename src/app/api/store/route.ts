@@ -9,12 +9,19 @@ export async function GET() {
       listOffers(true),
       listTestimonials(true),
     ]);
-    return NextResponse.json({
-      settings,
-      banners,
-      offers,
-      testimonials,
-    });
+    return NextResponse.json(
+      {
+        settings,
+        banners,
+        offers,
+        testimonials,
+      },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120",
+        },
+      }
+    );
   } catch (err) {
     console.error("GET /api/store error:", err);
     return NextResponse.json({ error: "Failed to load store info" }, { status: 500 });
