@@ -148,6 +148,37 @@ export function SiteFooter() {
 
         <div className="gold-divider my-8" />
 
+        {/* Customer Service & Legal Information */}
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 mb-8">
+          <div>
+            <h3 className="font-display text-xs uppercase tracking-[0.22em] text-[#f1d78a] mb-3.5">
+              Customer Service
+            </h3>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs text-[#b7b0a2]">
+              <li><Link href="/store" className="hover:text-[#f1d78a] transition-colors">Contact Us</Link></li>
+              <li><Link href="/store" className="hover:text-[#f1d78a] transition-colors">Visit Store</Link></li>
+              <li><Link href="/return-exchange-policy" className="hover:text-[#f1d78a] transition-colors">Return and Exchange Policy</Link></li>
+              <li><Link href="/refund-policy" className="hover:text-[#f1d78a] transition-colors">Refund Policy</Link></li>
+              <li><Link href="/shipping-policy" className="hover:text-[#f1d78a] transition-colors">Shipping Policy</Link></li>
+              <li><Link href="/cancellation-policy" className="hover:text-[#f1d78a] transition-colors">Cancellation Policy</Link></li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="font-display text-xs uppercase tracking-[0.22em] text-[#f1d78a] mb-3.5">
+              Legal Information
+            </h3>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs text-[#b7b0a2]">
+              <li><Link href="/terms-and-conditions" className="hover:text-[#f1d78a] transition-colors">Terms and Conditions</Link></li>
+              <li><Link href="/privacy-policy" className="hover:text-[#f1d78a] transition-colors">Privacy Policy</Link></li>
+              <li><Link href="/cookie-policy" className="hover:text-[#f1d78a] transition-colors">Cookie Policy</Link></li>
+              <li><Link href="/grievance-policy" className="hover:text-[#f1d78a] transition-colors">Grievance Policy</Link></li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="gold-divider my-6" />
+
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#8f897d]">
           <p>
             © {new Date().getFullYear()} {settings.store_name}, {settings.city}. All rights reserved.

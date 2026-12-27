@@ -519,3 +519,27 @@ body {
   background-size: 200% 200%;
   animation: vsr-auth-gradient 20s ease-in-out infinite;
 }
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+  header,
+  footer,
+  nav[aria-label="Mobile navigation"],
+  .print\:hidden {
+    display: none !important;
+  }
+  .glass-panel {
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  .text-gold-gradient {
+    background: none !important;
+    -webkit-text-fill-color: #111111 !important;
+    color: #111111 !important;
+  }
+}

@@ -7,6 +7,7 @@ import {
   isSupabaseAuthConfigured,
   supabaseGoTrue,
 } from "@/lib/supabase-auth";
+import { getPublicPolicyBySlug, recordPolicyAcceptance } from "@/lib/policies-db";
 
 const registerSchema = z
   .object({
@@ -65,6 +66,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const [termsPolicy, privacyPolicy] = await Promise.all([
+      getPublicPolicyBySlug("terms-and-conditions"),
+      getPublicPolicyBySlug("privacy-policy"),
+    ]);
+    const acceptedAt = new Date().toISOString();
+
     const redirectTo = `${getRequestOrigin(req.headers, req.nextUrl.origin)}/api/auth/callback?next=/account`;
     const signupRes = await supabaseGoTrue<{ id?: string; user?: { id?: string } }>(
       `signup?redirect_to=${encodeURIComponent(redirectTo)}`,
@@ -75,7 +82,9 @@ export async function POST(req: NextRequest) {
           password: parsed.data.password,
           data: {
             full_name: parsed.data.fullName,
-            terms_accepted_at: new Date().toISOString(),
+            terms_accepted_at: acceptedAt,
+            terms_version: termsPolicy.version,
+            privacy_version: privacyPolicy.version,
           },
         },
       }
@@ -98,10 +107,21 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    const createdUserId = signupRes.data?.user?.id || signupRes.data?.id || null;
+    await recordPolicyAcceptance({
+      user_id: createdUserId,
+      email: parsed.data.email.toLowerCase(),
+      terms_version: termsPolicy.version,
+      privacy_version: privacyPolicy.version,
+      source: "registration",
+    });
+
     return NextResponse.json({
       ok: true,
       verificationRequired: true,
       email: parsed.data.email.toLowerCase(),
+      termsVersion: termsPolicy.version,
+      privacyVersion: privacyPolicy.version,
       redirectTarget: redirectTo,
       message:
         "Account created! We sent a verification link to your email address. Please confirm it before signing in.",

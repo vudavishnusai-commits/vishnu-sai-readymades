@@ -20,6 +20,7 @@ import {
   MessageCircle,
   Package,
   Plus,
+  Scale,
   Search,
   Settings,
   Sparkles,
@@ -50,6 +51,7 @@ import { ConfirmDialog } from "./admin/ConfirmDialog";
 import { ProductPreviewModal } from "./admin/ProductPreviewModal";
 import { AgentControlCenter } from "./admin/AgentControlCenter";
 import { StoreSettingsTab } from "./admin/StoreSettingsTab";
+import { PolicyManagementTab } from "./admin/PolicyManagementTab";
 import { exportProductsToCsv } from "./admin/csv";
 
 type TabKey =
@@ -61,6 +63,7 @@ type TabKey =
   | "banners"
   | "offers"
   | "testimonials"
+  | "policies"
   | "settings";
 
 const EMPTY_PRODUCT_FORM = {
@@ -578,6 +581,7 @@ export function AdminDashboardClient({
       heading: "Storefront",
       items: [
         { key: "testimonials", label: "Reviews", icon: Star, count: testimonials.length },
+        { key: "policies", label: "Policy Management", icon: Scale },
         { key: "settings", label: "Store Settings", icon: Settings },
       ],
     },
@@ -1786,6 +1790,14 @@ export function AdminDashboardClient({
               ))}
             </div>
           </div>
+        )}
+
+        {/* --- POLICY MANAGEMENT TAB --- */}
+        {tab === "policies" && (
+          <PolicyManagementTab
+            onToast={pushToast}
+            fallbackStoreSettings={settings}
+          />
         )}
 
         {/* --- STORE SETTINGS TAB --- */}

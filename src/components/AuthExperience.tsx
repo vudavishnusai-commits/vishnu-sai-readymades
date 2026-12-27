@@ -413,7 +413,7 @@ export function AuthExperience({
       return;
     }
     if (!acceptTerms) {
-      setError("Please accept the Terms of Service and Privacy Policy.");
+      setError("Please read and agree to the Terms and Conditions and Privacy Policy.");
       return;
     }
 
@@ -942,22 +942,27 @@ export function AuthExperience({
                 <input
                   type="checkbox"
                   checked={acceptTerms}
+                  required
                   onChange={(e) => setAcceptTerms(e.target.checked)}
                   className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded accent-[#d4af37]"
                 />
                 <span className={dark ? "text-[#a4b6d4]" : "text-[#4c628a]"}>
-                  I agree to the{" "}
+                  I have read and agree to the{" "}
                   <Link
-                    href="/terms"
+                    href="/terms-and-conditions"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className={`underline underline-offset-2 ${
                       dark ? "text-[#f1d78a]" : "text-[#8e6d17]"
                     }`}
                   >
-                    Terms of Service
+                    Terms and Conditions
                   </Link>{" "}
-                  and{" "}
+                  and acknowledge the{" "}
                   <Link
-                    href="/privacy"
+                    href="/privacy-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className={`underline underline-offset-2 ${
                       dark ? "text-[#f1d78a]" : "text-[#8e6d17]"
                     }`}
