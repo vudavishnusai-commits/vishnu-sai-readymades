@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/authorization";
 import { logAdminActivity } from "@/lib/db";
-import { supabaseRest, supabaseUpdate } from "@/lib/supabase-admin";
+import { supabaseDelete, supabaseRest, supabaseUpdate } from "@/lib/supabase-admin";
 
 const bulkSchema = z.discriminatedUnion("action", [
   z.object({
@@ -15,6 +15,17 @@ const bulkSchema = z.discriminatedUnion("action", [
     action: z.literal("price_percent"),
     productIds: z.array(z.number().int().positive()).min(1).max(200),
     percentDelta: z.number().min(-50).max(100),
+  }),
+  z.object({
+    action: z.literal("delete"),
+    productIds: z.array(z.number().int().positive()).min(1).max(200),
+  }),
+  z.object({
+    action: z.literal("flags"),
+    productIds: z.array(z.number().int().positive()).min(1).max(200),
+    is_new_arrival: z.boolean().optional(),
+    is_trending: z.boolean().optional(),
+    is_featured_offer: z.boolean().optional(),
   }),
 ]);
 
@@ -51,6 +62,37 @@ export async function POST(req: NextRequest) {
       );
 
       return NextResponse.json({ ok: true, updated });
+    }
+
+    if (parsed.data.action === "delete") {
+      const { productIds } = parsed.data;
+      const deletedRows = await supabaseDelete<{ id: number }>(
+        `products?id=in.(${productIds.join(",")})`
+      );
+      await logAdminActivity(
+        guard.admin.name,
+        "bulk_product_delete",
+        `Deleted ${deletedRows.length} product(s)`
+      );
+      return NextResponse.json({ ok: true, deleted: deletedRows.length });
+    }
+
+    if (parsed.data.action === "flags") {
+      const { productIds, is_new_arrival, is_trending, is_featured_offer } = parsed.data;
+      const patch: Record<string, unknown> = { updated_at: now };
+      if (typeof is_new_arrival === "boolean") patch.is_new_arrival = is_new_arrival;
+      if (typeof is_trending === "boolean") patch.is_trending = is_trending;
+      if (typeof is_featured_offer === "boolean") patch.is_featured_offer = is_featured_offer;
+      const updatedRows = await supabaseUpdate<{ id: number }>(
+        `products?id=in.(${productIds.join(",")})`,
+        patch
+      );
+      await logAdminActivity(
+        guard.admin.name,
+        "bulk_flags_update",
+        `Updated merchandising flags for ${updatedRows.length} product(s)`
+      );
+      return NextResponse.json({ ok: true, updated: updatedRows.length });
     }
 
     // price_percent

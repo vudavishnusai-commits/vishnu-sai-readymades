@@ -6,20 +6,27 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   BarChart3,
+  Bell,
   Bot,
+  Boxes,
   Camera,
   CheckCircle2,
+  Copy,
   Download,
   ExternalLink,
   Eye,
+  FileSpreadsheet,
   FolderKanban,
   History,
   Image as ImageIcon,
+  Inbox,
   LayoutDashboard,
   LogOut,
   Menu,
   MessageCircle,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Scale,
   Search,
@@ -28,7 +35,9 @@ import {
   Star,
   Tag,
   Trash2,
+  TrendingUp,
   Upload,
+  Users,
   X,
   Edit3,
 } from "lucide-react";
@@ -49,7 +58,37 @@ import { compressImageForUpload } from "@/lib/image-compress";
 import { useStore } from "./StoreProvider";
 import { formatINR, getDiscountPercent, getStockMeta } from "@/lib/utils";
 import { ConfirmDialog } from "./admin/ConfirmDialog";
-import { exportProductsToCsv } from "./admin/csv";
+import {
+  downloadProductImportTemplate,
+  exportProductsToCsv,
+  parseCsvText,
+} from "./admin/csv";
+import type { AdminNotificationItem } from "./admin/NotificationsPanel";
+
+const AnalyticsOverviewTab = dynamic(
+  () => import("./admin/AnalyticsOverviewTab").then((m) => m.AnalyticsOverviewTab),
+  { ssr: false, loading: () => <div className="glass-panel rounded-3xl p-8 text-center text-xs text-[#d4af37]">Loading Analytics...</div> }
+);
+const EnquiriesTab = dynamic(
+  () => import("./admin/EnquiriesTab").then((m) => m.EnquiriesTab),
+  { ssr: false, loading: () => <div className="glass-panel rounded-3xl p-8 text-center text-xs text-[#d4af37]">Loading Enquiries...</div> }
+);
+const CustomersTab = dynamic(
+  () => import("./admin/CustomersTab").then((m) => m.CustomersTab),
+  { ssr: false, loading: () => <div className="glass-panel rounded-3xl p-8 text-center text-xs text-[#d4af37]">Loading Customers...</div> }
+);
+const InventoryTab = dynamic(
+  () => import("./admin/InventoryTab").then((m) => m.InventoryTab),
+  { ssr: false, loading: () => <div className="glass-panel rounded-3xl p-8 text-center text-xs text-[#d4af37]">Loading Inventory...</div> }
+);
+const ReportsTab = dynamic(
+  () => import("./admin/ReportsTab").then((m) => m.ReportsTab),
+  { ssr: false, loading: () => <div className="glass-panel rounded-3xl p-8 text-center text-xs text-[#d4af37]">Loading Reports...</div> }
+);
+const NotificationsPanel = dynamic(
+  () => import("./admin/NotificationsPanel").then((m) => m.NotificationsPanel),
+  { ssr: false }
+);
 
 const ProductPreviewModal = dynamic(
   () => import("./admin/ProductPreviewModal").then((m) => m.ProductPreviewModal),
@@ -91,8 +130,13 @@ const PolicyManagementTab = dynamic(
 
 type TabKey =
   | "overview"
+  | "analytics"
+  | "reports"
   | "ai-insights"
   | "agents"
+  | "enquiries"
+  | "customers"
+  | "inventory"
   | "products"
   | "categories"
   | "banners"
@@ -162,6 +206,13 @@ export function AdminDashboardClient({
   const [settings, setSettings] = useState<StoreSettings | null>(null);
 
   const [prodSearch, setProdSearch] = useState("");
+  const [globalSearch, setGlobalSearch] = useState("");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<AdminNotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [dragImgIdx, setDragImgIdx] = useState<number | null>(null);
+  const [importingCsv, setImportingCsv] = useState(false);
   const [lowStockOnly, setLowStockOnly] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [bulkStatus, setBulkStatus] = useState<StockStatus>("in_stock");
@@ -256,10 +307,113 @@ export function AdminDashboardClient({
       if (teRes.ok) setTestimonials((await teRes.json()).testimonials || []);
       if (seRes.ok) setSettings((await seRes.json()).settings || null);
       if (actRes.ok) setActivityLogs((await actRes.json()).logs || []);
+      const notifRes = await fetch("/api/admin/notifications").catch(() => null);
+      if (notifRes && notifRes.ok) {
+        const nd = await notifRes.json();
+        setNotifications(nd.notifications || []);
+        setUnreadCount(Number(nd.unreadCount || 0));
+      }
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const markNotificationsRead = async (keys: string[]) => {
+    setNotifications((prev) =>
+      prev.map((n) => (keys.includes(n.key) ? { ...n, is_read: true } : n))
+    );
+    setUnreadCount((prev) => Math.max(0, prev - keys.length));
+    await fetch("/api/admin/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ keys, read: true }),
+    }).catch(() => {});
+  };
+
+  const handleDuplicateProduct = async (p: Product) => {
+    const res = await fetch("/api/admin/products", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: `${p.name} (Copy)`,
+        category_slug: p.category_slug,
+        price: p.price,
+        original_price: p.original_price,
+        description: p.description,
+        fabric: p.fabric,
+        fit: p.fit,
+        care_info: p.care_info,
+        sizes: p.sizes,
+        colors: p.colors,
+        images: p.images,
+        stock_status: p.stock_status,
+        stock_count: p.stock_count,
+        is_new_arrival: false,
+        is_trending: false,
+        is_bestseller: false,
+        is_featured_offer: false,
+        model_preset: p.model_preset,
+      }),
+    });
+    if (res.ok) {
+      pushToast(`Duplicated "${p.name}"`, "emerald");
+      loadAll();
+    } else {
+      pushToast("Could not duplicate product", "rose");
+    }
+  };
+
+  const applyBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    if (!window.confirm(`Permanently delete ${selectedIds.length} selected product(s)?`)) return;
+    setBulkBusy(true);
+    try {
+      const res = await fetch("/api/admin/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete", productIds: selectedIds }),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        pushToast(`Deleted ${d.deleted} product(s)`, "gold");
+        setSelectedIds([]);
+        loadAll();
+      } else {
+        pushToast("Bulk delete failed", "rose");
+      }
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleCsvImport = async (file: File | null) => {
+    if (!file) return;
+    setImportingCsv(true);
+    try {
+      const text = await file.text();
+      const rows = parseCsvText(text);
+      if (rows.length === 0) {
+        pushToast("No valid rows found in CSV file", "rose");
+        return;
+      }
+      const res = await fetch("/api/admin/products/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rows }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        pushToast(d.error || "CSV import failed", "rose");
+        return;
+      }
+      pushToast(`Imported ${d.created} product(s)${d.errors?.length ? ` (${d.errors.length} skipped)` : ""}`, "emerald");
+      loadAll();
+    } catch {
+      pushToast("Could not read CSV file", "rose");
+    } finally {
+      setImportingCsv(false);
+    }
+  };
 
   useEffect(() => {
     if (admin) {
@@ -599,8 +753,18 @@ export function AdminDashboardClient({
       heading: "Analytics",
       items: [
         { key: "overview", label: "Overview", icon: LayoutDashboard },
+        { key: "analytics", label: "Live Analytics", icon: TrendingUp },
+        { key: "reports", label: "Reports", icon: FileSpreadsheet },
         { key: "ai-insights", label: "AI Insights", icon: Sparkles },
         { key: "agents", label: "Agent Center", icon: Bot },
+      ],
+    },
+    {
+      heading: "Operations",
+      items: [
+        { key: "enquiries", label: "Enquiries", icon: Inbox },
+        { key: "customers", label: "Customers", icon: Users },
+        { key: "inventory", label: "Inventory", icon: Boxes },
       ],
     },
     {
@@ -725,8 +889,54 @@ export function AdminDashboardClient({
   return (
     <div className="min-h-dvh bg-[#06080f] text-[#f8f5ee] flex">
       {/* Desktop Fixed Left Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:sticky lg:top-0 lg:h-dvh border-r border-[#d4af37]/18 bg-[#080d19]">
-        {renderSidebarBody(false)}
+      <aside
+        className={`hidden lg:flex lg:shrink-0 lg:flex-col lg:sticky lg:top-0 lg:h-dvh border-r border-[#d4af37]/18 bg-[#080d19] transition-all duration-200 ${
+          sidebarCollapsed ? "lg:w-20" : "lg:w-64"
+        }`}
+      >
+        {sidebarCollapsed ? (
+          <div className="flex h-full flex-col items-center py-4 gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed(false)}
+              title="Expand sidebar"
+              className="rounded-xl border border-[#d4af37]/30 p-2 text-[#f1d78a] hover:bg-[#d4af37]/10 cursor-pointer"
+            >
+              <PanelLeftOpen className="h-4 w-4" />
+            </button>
+            <div className="flex-1 overflow-y-auto flex flex-col items-center gap-1.5 w-full px-2">
+              {allNavItems.map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    title={item.label}
+                    onClick={() => selectTab(item.key)}
+                    className={`rounded-xl p-2.5 cursor-pointer ${
+                      active
+                        ? "bg-[#13264a] text-[#f1d78a] border border-[#d4af37]/45"
+                        : "text-[#9aa8c2] hover:text-white hover:bg-white/5"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Sign Out"
+              className="rounded-xl border border-rose-400/30 p-2 text-rose-200 hover:bg-rose-500/20 cursor-pointer"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        ) : (
+          renderSidebarBody(false)
+        )}
       </aside>
 
       {/* Mobile / Tablet Slide-Out Sidebar Drawer */}
@@ -758,6 +968,14 @@ export function AdminDashboardClient({
               >
                 <Menu className="h-5 w-5" />
               </button>
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed((v) => !v)}
+                aria-label="Toggle sidebar width"
+                className="hidden lg:flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#d4af37]/25 bg-[#0f172a] text-[#f1d78a] hover:border-[#d4af37]/55 cursor-pointer"
+              >
+                {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+              </button>
               <div className="min-w-0">
                 <p className="text-[10px] uppercase tracking-[0.2em] text-[#9aa8c2]">
                   Management Console
@@ -769,6 +987,38 @@ export function AdminDashboardClient({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const term = globalSearch.trim();
+                  if (!term) return;
+                  setProdSearch(term);
+                  setTab("products");
+                }}
+                className="hidden md:block relative"
+              >
+                <Search className="h-3.5 w-3.5 text-[#d4af37] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={globalSearch}
+                  onChange={(e) => setGlobalSearch(e.target.value)}
+                  placeholder="Global product search..."
+                  className="w-48 xl:w-60 rounded-full border border-[#d4af37]/25 bg-[#0f172a] py-1.5 pl-9 pr-3 text-xs text-white focus:border-[#f1d78a] focus:outline-none"
+                />
+              </form>
+              <button
+                type="button"
+                onClick={() => setNotifOpen(true)}
+                aria-label="Open notifications"
+                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#d4af37]/30 bg-[#0f172a] text-[#f1d78a] hover:bg-[#d4af37]/15 cursor-pointer"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white">
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
+              </button>
               <button
                 type="button"
                 onClick={openNewProduct}
@@ -1163,6 +1413,28 @@ export function AdminDashboardClient({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
+                  onClick={downloadProductImportTemplate}
+                  className="rounded-full border border-white/15 bg-[#121216] px-3.5 py-2.5 text-[11px] font-medium text-[#d6cfc0] hover:border-[#d4af37]/45 cursor-pointer"
+                >
+                  CSV Template
+                </button>
+                <label className="btn-outline-gold inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] cursor-pointer">
+                  <Upload className="h-3.5 w-3.5" />
+                  {importingCsv ? "Importing..." : "Import CSV"}
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    className="hidden"
+                    disabled={importingCsv}
+                    onChange={async (e) => {
+                      const inp = e.currentTarget;
+                      await handleCsvImport(inp.files?.[0] || null);
+                      inp.value = "";
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
                   onClick={() => exportProductsToCsv(filteredProducts)}
                   className="btn-outline-gold inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] cursor-pointer"
                 >
@@ -1223,6 +1495,14 @@ export function AdminDashboardClient({
                       Apply Price
                     </button>
                   </div>
+                  <button
+                    type="button"
+                    disabled={bulkBusy}
+                    onClick={applyBulkDelete}
+                    className="rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-1.5 text-[11px] font-semibold uppercase text-rose-200 hover:bg-rose-500/25 cursor-pointer"
+                  >
+                    Bulk Delete
+                  </button>
                   <button
                     type="button"
                     onClick={() => setSelectedIds([])}
@@ -1369,14 +1649,25 @@ export function AdminDashboardClient({
                                 onClick={() => openEditProduct(p)}
                                 className="rounded-lg border border-[#d4af37]/30 p-2 text-[#f1d78a] hover:bg-[#d4af37]/15 cursor-pointer"
                                 aria-label="Edit product"
+                                title="Edit"
                               >
                                 <Edit3 className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDuplicateProduct(p)}
+                                className="rounded-lg border border-sky-400/30 p-2 text-sky-200 hover:bg-sky-500/15 cursor-pointer"
+                                aria-label="Duplicate product"
+                                title="Duplicate"
+                              >
+                                <Copy className="h-3.5 w-3.5" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => deleteProduct(p.id, p.name)}
                                 className="rounded-lg border border-rose-400/25 p-2 text-rose-300 hover:bg-rose-500/15 cursor-pointer"
                                 aria-label="Delete product"
+                                title="Delete"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -1903,6 +2194,23 @@ export function AdminDashboardClient({
           </div>
         )}
 
+        {/* --- ADVANCED ANALYTICS TAB --- */}
+        {tab === "analytics" && <AnalyticsOverviewTab />}
+
+        {/* --- REPORTS TAB --- */}
+        {tab === "reports" && <ReportsTab onToast={pushToast} />}
+
+        {/* --- ENQUIRIES TAB --- */}
+        {tab === "enquiries" && <EnquiriesTab onToast={pushToast} />}
+
+        {/* --- CUSTOMERS TAB --- */}
+        {tab === "customers" && <CustomersTab onToast={pushToast} />}
+
+        {/* --- INVENTORY TAB --- */}
+        {tab === "inventory" && (
+          <InventoryTab onToast={pushToast} onInventoryChanged={loadAll} />
+        )}
+
         {/* --- POLICY MANAGEMENT TAB --- */}
         {tab === "policies" && (
           <PolicyManagementTab
@@ -2208,12 +2516,35 @@ export function AdminDashboardClient({
 
               <div className="sm:col-span-2">
                 <label className="block text-[10px] uppercase tracking-[0.18em] text-[#d4af37] mb-1.5">
-                  Product Images (Upload multiple or paste URL)
+                  Product Images (Drag to reorder • First image is Cover)
                 </label>
                 <div className="flex flex-wrap gap-2 mb-2">
                   {productForm.images.map((src, idx) => (
-                    <div key={src + idx} className="relative h-20 w-16 overflow-hidden rounded-lg border border-white/15">
+                    <div
+                      key={src + idx}
+                      draggable
+                      onDragStart={() => setDragImgIdx(idx)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        if (dragImgIdx === null || dragImgIdx === idx) return;
+                        const next = [...productForm.images];
+                        const [moved] = next.splice(dragImgIdx, 1);
+                        next.splice(idx, 0, moved);
+                        setProductForm({ ...productForm, images: next });
+                        setDragImgIdx(null);
+                      }}
+                      onDragEnd={() => setDragImgIdx(null)}
+                      title="Drag to reorder image"
+                      className={`relative h-20 w-16 overflow-hidden rounded-lg border cursor-move transition-opacity ${
+                        idx === 0 ? "border-[#d4af37]" : "border-white/15"
+                      } ${dragImgIdx === idx ? "opacity-50" : "opacity-100"}`}
+                    >
                       <img src={src} alt="" className="h-full w-full object-cover" />
+                      {idx === 0 && (
+                        <span className="absolute left-0.5 bottom-0.5 rounded bg-[#d4af37] px-1 py-0.2 text-[8px] font-bold uppercase text-[#09090b]">
+                          Cover
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() =>
@@ -2404,6 +2735,13 @@ export function AdminDashboardClient({
         open={previewOpen}
         onClose={() => setPreviewOpen(false)}
         data={productForm}
+      />
+
+      <NotificationsPanel
+        open={notifOpen}
+        notifications={notifications}
+        onClose={() => setNotifOpen(false)}
+        onMarkRead={markNotificationsRead}
       />
 
       <ConfirmDialog

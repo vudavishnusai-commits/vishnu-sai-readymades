@@ -23,3 +23,6 @@ npm-debug.log*
 
 # Local safety backups
 backups/
+
+.vercel
+.env*
