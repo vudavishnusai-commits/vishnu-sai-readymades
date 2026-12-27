@@ -36,7 +36,7 @@ const DROPDOWN_CATEGORIES = [
   { label: "T-Shirts", slug: "t-shirts", note: "Heavyweight Knits" },
   { label: "Jeans", slug: "jeans", note: "Dark Selvedge Denim" },
   { label: "Trousers", slug: "trousers", note: "Pleated Formal" },
-  { label: "Cargo Pants", slug: "cargo-pants", note: "Architectural Utility" },
+  { label: "Cargo Pants", slug: "cargo-pants", note: "Tailored Utility" },
   { label: "Hoodies", slug: "hoodies", note: "Structured Fleece" },
   { label: "Jackets & Blazers", slug: "jackets", note: "Evening Tailoring" },
   { label: "Traditional Wear", slug: "traditional-wear", note: "Kurtas & Nehru Sets" },

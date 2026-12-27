@@ -70,7 +70,7 @@ export function EnquiryBagDrawer() {
                     Enquiry Bag
                   </h2>
                   <p className="text-[11px] text-[#a5a095]">
-                    {bagCount} {bagCount === 1 ? "piece" : "pieces"} selected • No online payment
+                    {bagCount} {bagCount === 1 ? "piece" : "pieces"} • WhatsApp enquiry list, not a checkout
                   </p>
                 </div>
               </div>

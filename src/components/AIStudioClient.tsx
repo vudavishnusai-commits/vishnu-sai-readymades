@@ -178,7 +178,7 @@ export function AIStudioClient({ allProducts }: { allProducts: Product[] }) {
       {/* Header */}
       <div className="mb-8 border-b border-[#d4af37]/20 pb-6">
         <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.26em] text-[#d4af37]">
-          <Sparkles className="h-3.5 w-3.5" /> Vishnu Sai Readymades • AI Atelier
+          <Sparkles className="h-3.5 w-3.5" /> Vishnu Sai Readymades • Style Assistant
         </p>
         <h1 className="mt-2 font-display text-3xl sm:text-5xl text-gold-gradient">
           VSR AI Fashion Studio

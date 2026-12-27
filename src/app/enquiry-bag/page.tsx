@@ -62,13 +62,13 @@ export default function EnquiryBagPage() {
       <div className="mb-8 border-b border-[#d4af37]/20 pb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#d4af37]">
-            No Online Payment • Store Enquiry Only
+            Enquiry List Only • Not an Online Checkout
           </p>
           <h1 className="mt-2 font-display text-3xl sm:text-5xl text-gold-gradient">
             Enquiry Bag
           </h1>
           <p className="mt-2 text-sm text-[#a8a194]">
-            Review your selected styles, sizes, colours, and quantities, then send the complete list directly to {settings.store_name} on WhatsApp.
+            This bag is a shortlist for WhatsApp enquiries and in-store trials — no payment is taken online. Review your styles, sizes, colours, and quantities, then send the list to {settings.store_name} on WhatsApp.
           </p>
         </div>
         {bag.length > 0 && (

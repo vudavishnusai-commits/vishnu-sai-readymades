@@ -103,8 +103,16 @@ export default async function RootLayout({
       : {}),
     address: {
       "@type": "PostalAddress",
+      ...(settings.address_line1 && !settings.address_line1.startsWith("[")
+        ? {
+            streetAddress: [settings.address_line1, settings.address_line2]
+              .filter((v) => v && !v.startsWith("["))
+              .join(", "),
+          }
+        : {}),
       addressLocality: settings.city,
       addressRegion: settings.state,
+      postalCode: "523280",
       addressCountry: "IN",
     },
     priceRange: "₹₹ - ₹₹₹",

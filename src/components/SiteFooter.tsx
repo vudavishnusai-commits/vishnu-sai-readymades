@@ -45,8 +45,10 @@ export function SiteFooter() {
               {[
                 ["Men's Shirts", "/collections?category=mens-shirts"],
                 ["T-Shirts & Polos", "/collections?category=t-shirts"],
-                ["Jeans & Trousers", "/collections?category=jeans"],
-                ["Cargo Pants & Hoodies", "/collections?category=cargo-pants"],
+                ["Jeans", "/collections?category=jeans"],
+                ["Trousers", "/collections?category=trousers"],
+                ["Cargo Pants", "/collections?category=cargo-pants"],
+                ["Hoodies", "/collections?category=hoodies"],
                 ["Jackets & Blazers", "/collections?category=jackets"],
                 ["Traditional Wear", "/collections?category=traditional-wear"],
                 ["Kids' Wear", "/collections?category=kids-wear"],
@@ -88,8 +90,14 @@ export function SiteFooter() {
                 <p className="text-[#f2eadb] font-medium">{settings.store_name}</p>
                 <p className="text-xs leading-relaxed text-[#a5a095]">
                   {settings.address_line1}
+                  {settings.address_line2 ? (
+                    <>
+                      <br />
+                      {settings.address_line2}
+                    </>
+                  ) : null}
                   <br />
-                  {settings.city}, {settings.state}, {settings.country}
+                  {settings.city}, {settings.state} 523280, {settings.country}
                 </p>
               </div>
             </div>

@@ -101,17 +101,35 @@ export default async function HomePage() {
     redirect(authState.expired ? "/login?status=expired" : "/login");
   }
 
-  const [categories, newArrivals, trending, bestsellers, offers, banners, testimonials, settings] =
+  const [categories, newArrivalsPool, trendingPool, bestsellersPool, offers, banners, testimonials, settings] =
     await Promise.all([
       listCategories(),
-      listProducts({ newArrival: true, limit: 4 }),
-      listProducts({ trending: true, limit: 4 }),
-      listProducts({ bestseller: true, limit: 4 }),
+      listProducts({ newArrival: true, limit: 12 }),
+      listProducts({ trending: true, limit: 12 }),
+      listProducts({ bestseller: true, limit: 12 }),
       listOffers(true),
       listBanners(true),
       listTestimonials(true),
       getStoreSettings(),
     ]);
+
+  // Reduce repeated products across New Arrivals, Trending, and Best-Sellers
+  const usedHomeIds = new Set<number>();
+  const pickDistinct = (pool: typeof newArrivalsPool, count = 4) => {
+    const fresh = pool.filter((p) => !usedHomeIds.has(p.id));
+    const chosen = fresh.slice(0, count);
+    if (chosen.length < count) {
+      for (const p of pool) {
+        if (chosen.length >= count) break;
+        if (!chosen.some((c) => c.id === p.id)) chosen.push(p);
+      }
+    }
+    for (const p of chosen) usedHomeIds.add(p.id);
+    return chosen;
+  };
+  const newArrivals = pickDistinct(newArrivalsPool, 4);
+  const trending = pickDistinct(trendingPool, 4);
+  const bestsellers = pickDistinct(bestsellersPool, 4);
   const activeBanner = banners[0];
 
   return (
@@ -144,7 +162,7 @@ export default async function HomePage() {
         {/* Subtle Floating Glass Accents on Desktop */}
         <div className="pointer-events-none absolute right-10 top-28 z-[2] hidden xl:flex flex-col gap-3">
           <div className="glass-panel rounded-2xl px-4 py-3 animate-float-slow">
-            <p className="text-[10px] uppercase tracking-[0.22em] text-[#d4af37]">Curated Atelier</p>
+            <p className="text-[10px] uppercase tracking-[0.22em] text-[#d4af37]">Curated Collection</p>
             <p className="mt-0.5 font-display text-sm text-[#f8f5ee]">Obsidian &amp; Gold Edit</p>
           </div>
         </div>
@@ -173,7 +191,7 @@ export default async function HomePage() {
               style={{ textShadow: "0 10px 28px rgba(0,0,0,0.85)" }}
               className="font-display text-[32px] sm:text-6xl lg:text-[66px] font-semibold leading-[1.08] tracking-[0.04em] sm:tracking-[0.06em] text-gold-animated break-words"
             >
-              {settings.hero_heading || "VISHNU SAI READYMADE"}
+              {settings.hero_heading || "VISHNU SAI READYMADES"}
             </h1>
 
             <p className="mt-4 font-editorial text-2xl sm:text-3xl italic tracking-[0.04em] text-[#f4ead4]">
@@ -181,7 +199,7 @@ export default async function HomePage() {
             </p>
 
             <p className="mt-4 max-w-lg text-sm sm:text-base leading-relaxed text-[#bdb5a5]">
-              Discover refined menswear, crisp formal tailoring, architectural streetwear, royal festive kurtas, and kids&apos; celebration wear — curated for effortless style and personal in-store trials in Ongole.
+              Discover refined menswear, crisp formal shirts, tailored streetwear, royal festive kurtas, and kids&apos; celebration wear — curated for comfortable style and personal in-store trials in Ongole.
             </p>
 
             <div className="mt-8 flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4">
@@ -238,7 +256,7 @@ export default async function HomePage() {
               <span className="text-[#d4af37]/55">◆</span>
               <span>Royal Silk Kurtas</span>
               <span className="text-[#d4af37]/55">◆</span>
-              <span>Architectural Cargos</span>
+              <span>Utility Cargo Pants</span>
               <span className="text-[#d4af37]/55">◆</span>
               <span>Kids&apos; Festive Wear</span>
               <span className="text-[#d4af37]/55">◆</span>
@@ -400,7 +418,7 @@ export default async function HomePage() {
         <SectionHeading
           eyebrow="Editorial Campaign"
           title="Premium Fashion Lookbook"
-          subtitle="Architectural black tailoring, antique zari craftsmanship, and luminous champagne silks styled for modern Indian wardrobes."
+          subtitle="Sharp black tailoring, festive zari craftsmanship, and luminous champagne silks styled for modern Indian wardrobes."
         />
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -636,8 +654,12 @@ export default async function HomePage() {
                   <MapPin className="h-4 w-4 text-[#d4af37] shrink-0 mt-1" />
                   <div className="text-[#d6cebe] min-w-0 break-words">
                     <p>{settings.address_line1}</p>
-                    <p className="text-xs text-[#a5a095]">{settings.address_line2}</p>
-                    <p className="text-xs text-[#a5a095]">{settings.landmark}</p>
+                    {settings.address_line2 && (
+                      <p className="text-xs text-[#a5a095]">{settings.address_line2}</p>
+                    )}
+                    {settings.landmark && (
+                      <p className="text-xs text-[#a5a095]">{settings.landmark}</p>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-start gap-3 min-w-0">

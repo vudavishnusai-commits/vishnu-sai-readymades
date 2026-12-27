@@ -81,8 +81,12 @@ export default function StorePage() {
               <div>
                 <p className="text-[10px] uppercase tracking-[0.2em] text-[#d4af37]">Store Address</p>
                 <p className="mt-1 text-[#eee6d6]">{settings.address_line1}</p>
-                <p className="text-[#c5bca8]">{settings.address_line2}</p>
-                <p className="text-xs text-[#a5a095]">{settings.landmark}</p>
+                {settings.address_line2 && (
+                  <p className="text-[#c5bca8]">{settings.address_line2}</p>
+                )}
+                {settings.landmark && (
+                  <p className="text-xs text-[#a5a095]">{settings.landmark}</p>
+                )}
               </div>
             </div>
 
